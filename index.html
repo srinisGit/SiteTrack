@@ -3,1391 +3,411 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SiteTrack — Office Project & Task Tracker</title>
-
-  <!-- PWA Meta Tags -->
-  <meta name="theme-color" content="#4f46e5" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="SiteTrack" />
-  <meta name="description" content="Mobile-first office project tracking and sub-task bifurcation app powered by Supabase." />
-
-  <!-- Inline SVG App Icon & Data-URI Web App Manifest -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Cpath d='M28 52l14 14 30-32' stroke='%23ffffff' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22SiteTrack%20Project%20Tracker%22%2C%22short_name%22%3A%22SiteTrack%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22start_url%22%3A%22.%22%7D" />
-
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              900: '#312e81'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Supabase JS Client v2 CDN -->
+  <title>SiteTrack – Task & Project Tracker</title>
+  <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+  <script src="config.js"></script>
   <style>
-    /* Smooth mobile-first interactions & scrollbar polish */
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: contain;
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
     }
-    .app-shell {
-      max-width: 480px;
-      margin: 0 auto;
-      min-height: 100dvh;
-      background-color: #f8fafc;
-      box-shadow: 0 0 40px rgba(15, 23, 42, 0.08);
-      position: relative;
-      display: flex;
-      flex-direction: column;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
     }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-
-    /* Modal & View Transitions */
-    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
-    .slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
+    header .user-badge { font-size: 0.78rem; color: #cbd5e1; }
+    .btn-logout {
+      background: rgba(255,255,255,0.14); color: #fff; border: none;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 14px;
+      margin-bottom: 12px; border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .login-wrap {
+      max-width: 400px; margin: 48px auto; padding: 20px;
+      background: var(--card); border-radius: 18px; border: 1px solid var(--border);
+    }
+    .login-wrap h2 { margin-bottom: 6px; font-size: 1.25rem; }
+    .login-wrap p { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.94rem; background: #fff;
+    }
+    button.primary {
+      width: 100%; margin-top: 14px; padding: 11px; border: none; border-radius: 10px;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    button.secondary {
+      padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    button.danger {
+      padding: 7px 11px; border: 1px solid #fecaca; border-radius: 8px;
+      background: #fef2f2; color: var(--danger); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+    }
+    .badge.Pending { background: #fef3c7; color: #92400e; }
+    .badge.In\ Progress { background: #dbeafe; color: #1e40af; }
+    .badge.Completed { background: #dcfce7; color: #166534; }
+    .task-item {
+      border-top: 1px solid var(--border); padding: 10px 0;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .progress-bar {
+      height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill { height: 100%; background: var(--success); transition: width 0.25s; }
+    .error-msg { color: var(--danger); font-size: 0.84rem; margin-top: 10px; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0;
+    }
+    .nav button {
+      background: none; border: none; font-size: 0.82rem; color: var(--muted);
+      font-weight: 600; padding: 6px 14px; cursor: pointer;
+    }
+    .nav button.active { color: var(--accent); }
+    .hidden { display: none !important; }
   </style>
-
- <script src="config.js"></script> 
 </head>
-<body class="text-slate-800 antialiased">
+<body>
 
-  <!-- Main Mobile-First App Shell -->
-  <div id="app" class="app-shell">
-
-    <!-- Sticky Top Header -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div id="header-back-btn" class="hidden">
-          <button onclick="closeProjectDetail()" class="p-1.5 -ml-1.5 rounded-lg text-slate-600 hover:bg-slate-100 active:scale-95 transition" aria-label="Back">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-        </div>
-        <div class="w-8 h-8 rounded-xl bg-brand-600 flex items-center justify-center shadow-sm shadow-brand-600/30 text-white shrink-0">
-          <svg class="w-4.5 h-4.5 w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <div>
-          <h1 id="header-title" class="text-base font-bold text-slate-900 leading-tight">SiteTrack</h1>
-          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 leading-none mt-0.5">Internal Project Tracker</p>
-        </div>
-      </div>
-      const DEFAULT_SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL || '';
-      const DEFAULT_SUPABASE_KEY = window.APP_CONFIG?.SUPABASE_KEY || '';
-      <!-- Connection Status Badge -->
-      <button onclick="switchTab('setup')" id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 active:scale-95 transition">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        <span>Demo Mode</span>
-      </button>
-    </header>
-
-    <!-- Subtle PWA Install Hint Banner -->
-    <div id="pwa-banner" class="mx-4 mt-3 px-3 py-2 rounded-xl bg-brand-50 border border-brand-100 flex items-center justify-between gap-2 fade-in">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="text-base shrink-0">📲</span>
-        <p class="text-[11px] text-brand-900 leading-snug">
-          <strong class="font-semibold">Install App:</strong> Tap browser menu → <em>Add to Home Screen</em> for quick office access.
-        </p>
-      </div>
-      <button onclick="dismissBanner()" class="text-brand-600 hover:text-brand-900 p-1 rounded-lg shrink-0" aria-label="Dismiss">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
+  <header id="appHeader" class="hidden">
+    <div>
+      <h1>SiteTrack</h1>
+      <div class="user-badge" id="userBadge"></div>
     </div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </header>
 
-    <!-- Active User Context Pill -->
-    <div class="px-4 pt-3 pb-1 flex items-center justify-between">
-      <button onclick="switchTab('setup')" class="inline-flex items-center gap-2 text-xs text-slate-600 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl shadow-xs hover:border-brand-300 transition">
-        <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center" id="active-user-avatar">RK</span>
-        <span class="truncate max-w-[200px]">Acting as: <strong id="active-user-name" class="text-slate-900">Rajesh K.</strong></span>
-        <span class="text-slate-400">▾</span>
-      </button>
-      <span id="active-user-dept" class="text-[11px] font-medium text-slate-500 bg-slate-200/60 px-2 py-1 rounded-lg">Civil Dept</span>
-    </div>
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-wrap">
+    <h2>Colleague Login</h2>
+    <p>Sign in with your registered mobile number and 4-digit PIN.</p>
+    <label for="loginPhone">Phone Number</label>
+    <input id="loginPhone" type="tel" placeholder="e.g. 9876543210" autocomplete="tel" />
+    <label for="loginPin">4-Digit PIN</label>
+    <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" />
+    <button class="primary" id="loginBtn" onclick="handleLogin()">Sign In</button>
+    <div id="loginError" class="error-msg"></div>
+  </section>
 
-    <!-- Main Scrollable Content Area -->
-    <main id="main-content" class="flex-1 px-4 py-3 pb-24 overflow-y-auto space-y-4">
-      <!-- Dynamic view content rendered via JS -->
-    </main>
-
-    <!-- Fixed Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 safe-bottom">
-      <div class="grid grid-cols-3 gap-1">
-        <button data-tab="projects" onclick="switchTab('projects')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-600 bg-brand-50/70 transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
-          <span class="text-[11px] font-semibold">Projects</span>
-        </button>
-
-        <button data-tab="mytasks" onclick="switchTab('mytasks')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition relative">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-          </svg>
-          <span class="text-[11px] font-semibold">My Tasks</span>
-          <span id="mytasks-badge" class="absolute top-1 right-6 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center hidden">0</span>
-        </button>
-
-        <button data-tab="setup" onclick="switchTab('setup')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span class="text-[11px] font-semibold">Team & Setup</span>
-        </button>
+  <!-- MAIN APP -->
+  <main id="appMain" class="hidden">
+    <!-- PROJECTS LIST -->
+    <section id="tabProjects">
+      <div class="row" style="margin-bottom:10px;">
+        <h2 style="font-size:1.05rem;">Active Projects</h2>
+        <button class="secondary" onclick="showTab('tabNewProject')">+ New Project</button>
       </div>
-    </nav>
+      <div id="projectsList"></div>
+    </section>
 
-    <!-- Reusable Modal Container -->
-    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] hidden items-end sm:items-center justify-center p-0 sm:p-4">
-      <div id="modal-content" class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 max-h-[90dvh] overflow-y-auto slide-up">
-        <!-- Injected dynamically -->
+    <!-- NEW PROJECT -->
+    <section id="tabNewProject" class="hidden">
+      <div class="card">
+        <h2 style="font-size:1.05rem; margin-bottom:6px;">Create Project</h2>
+        <label for="projTitle">Project Title</label>
+        <input id="projTitle" placeholder="e.g. Construction of a Visitor Room" />
+        <label for="projOwner">Primary Responsible Person</label>
+        <select id="projOwner"></select>
+        <button class="primary" onclick="createProject()">Create Project</button>
       </div>
-    </div>
+    </section>
 
-    <!-- Custom Confirm Dialog (never uses window.confirm) -->
-    <div id="confirm-overlay" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-[2px] hidden items-center justify-center p-4">
-      <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 slide-up">
-        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
-        <p id="confirm-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
-        <div class="mt-5 flex items-center justify-end gap-2">
-          <button onclick="closeConfirm()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
-          <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
-        </div>
+    <!-- DIRECTORY -->
+    <section id="tabTeam" class="hidden">
+      <div class="card">
+        <h2 style="font-size:1.05rem; margin-bottom:8px;">Colleague Directory</h2>
+        <p class="muted" style="margin-bottom:10px;">Names and departments only (phone numbers and PINs are hidden for security).</p>
+        <div id="teamList"></div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] w-full max-w-[440px] px-4 pointer-events-none flex flex-col gap-2"></div>
-  </div>
+  <nav id="bottomNav" class="nav hidden">
+    <button id="navProjects" class="active" onclick="showTab('tabProjects')">Projects</button>
+    <button id="navNew" onclick="showTab('tabNewProject')">+ Project</button>
+    <button id="navTeam" onclick="showTab('tabTeam')">Team</button>
+  </nav>
 
-  <!-- Application Logic -->
-  <script>
-    // =========================================================================
-    // 1. CONSTANTS, SQL SCHEMA & DEFAULT SEED DATA
-    // =========================================================================
-    const STORAGE_KEY_DATA = 'sitetrack_demo_data_v1';
-    const STORAGE_KEY_CONFIG = 'sitetrack_supabase_config_v1';
-    const STORAGE_KEY_USER = 'sitetrack_active_user_id_v1';
-    const STORAGE_KEY_BANNER = 'sitetrack_banner_dismissed_v1';
+<script>
+  // 1. Read config from config.js
+  const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL || '';
+  const SUPABASE_KEY = window.APP_CONFIG?.SUPABASE_KEY || '';
 
-    const SUPABASE_SQL_SCHEMA = `-- Run this in your Supabase SQL Editor
--- 1. Colleagues / Users table
-CREATE TABLE IF NOT EXISTS public.users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  phone_number TEXT UNIQUE NOT NULL,
-  name TEXT NOT NULL,
-  department TEXT NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
+  const sb = (SUPABASE_URL && SUPABASE_KEY)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
--- 2. Main Projects table
-CREATE TABLE IF NOT EXISTS public.projects (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  primary_owner_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
-  status TEXT DEFAULT 'Active' CHECK (status IN ('Active', 'Completed')),
-  created_at TIMESTAMPTZ DEFAULT now()
-);
+  let currentUser = null;
+  let colleagues = [];
 
--- 3. Bifurcated Sub-Tasks table (auto-deletes when project is deleted)
-CREATE TABLE IF NOT EXISTS public.project_tasks (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  assigned_to_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
-  status TEXT DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Completed')),
-  target_date DATE,
-  remarks TEXT DEFAULT '',
-  created_at TIMESTAMPTZ DEFAULT now()
-);
+  // 2. Check existing session on load
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!sb) {
+      document.getElementById('loginError').textContent = 'config.js not loaded or missing SUPABASE_URL / SUPABASE_KEY.';
+      return;
+    }
+    const saved = localStorage.getItem('sitetrack_user');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      enterApp();
+    }
+  });
 
--- Enable RLS & allow internal app read/write (replace with Auth policies for production)
-ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.project_tasks ENABLE ROW LEVEL SECURITY;
+  // 3. Safe PIN login via RPC (verify_colleague_pin)
+  async function handleLogin() {
+    const phone = document.getElementById('loginPhone').value.trim();
+    const pin = document.getElementById('loginPin').value.trim();
+    const errEl = document.getElementById('loginError');
+    const btn = document.getElementById('loginBtn');
+    errEl.textContent = '';
 
-CREATE POLICY "Allow all users access" ON public.users FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all projects access" ON public.projects FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all tasks access" ON public.project_tasks FOR ALL USING (true) WITH CHECK (true);`;
-
-    const defaultSeedData = {
-      users: [
-        { id: 'u1', name: 'Rajesh K.', phone_number: '9876543210', department: 'Civil Engineer' },
-        { id: 'u2', name: 'Priya S.', phone_number: '9876543211', department: 'Admin Dept' },
-        { id: 'u3', name: 'Arun M.', phone_number: '9876543212', department: 'Purchase Dept' },
-        { id: 'u4', name: 'Karthik V.', phone_number: '9876543213', department: 'Electrical Dept' }
-      ],
-      projects: [
-        {
-          id: 'p1',
-          title: 'Construction of a Visitor Room',
-          description: 'Turnkey civil, electrical, and furnishing work for the main gate visitor lounge.',
-          primary_owner_id: 'u1',
-          status: 'Active',
-          created_at: new Date().toISOString()
-        }
-      ],
-      project_tasks: [
-        {
-          id: 't1',
-          project_id: 'p1',
-          title: 'Administrative Approval',
-          assigned_to_id: 'u2',
-          status: 'Completed',
-          target_date: addDaysISO(-3),
-          remarks: 'Signed by Plant Head on Tuesday. Budget code #402 approved.'
-        },
-        {
-          id: 't2',
-          project_id: 'p1',
-          title: 'Vendor Identification',
-          assigned_to_id: 'u3',
-          status: 'In Progress',
-          target_date: addDaysISO(4),
-          remarks: 'Received 2 quotes from local civil contractors; awaiting 3rd comparative quote.'
-        },
-        {
-          id: 't3',
-          project_id: 'p1',
-          title: 'Purchase / Work Order',
-          assigned_to_id: 'u3',
-          status: 'Pending',
-          target_date: addDaysISO(9),
-          remarks: 'Will be released immediately after vendor finalization.'
-        },
-        {
-          id: 't4',
-          project_id: 'p1',
-          title: 'Procurement of Materials',
-          assigned_to_id: 'u1',
-          status: 'Pending',
-          target_date: addDaysISO(16),
-          remarks: 'Cement, M-Sand, steel rods, and tile samples to be inspected.'
-        }
-      ]
-    };
-
-    // =========================================================================
-    // 2. APP STATE
-    // =========================================================================
-    let state = {
-      mode: 'demo', // 'demo' | 'supabase'
-      supabaseClient: null,
-      supabaseConfig: { url: '', anonKey: '' },
-      activeTab: 'projects', // 'projects' | 'mytasks' | 'setup'
-      selectedProjectId: null,
-      activeUserId: null,
-      users: [],
-      projects: [],
-      project_tasks: [],
-      isLoading: false
-    };
-
-    // Helper: generate date ISO string offset by days
-    function addDaysISO(days) {
-      const d = new Date();
-      d.setDate(d.getDate() + days);
-      return d.toISOString().split('T')[0];
+    if (!phone || !pin) {
+      errEl.textContent = 'Enter both phone number and PIN.';
+      return;
     }
 
-    function genId(prefix = 'id') {
-      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
+
+    const { data, error } = await sb.rpc('verify_colleague_pin', {
+      p_phone: phone,
+      p_pin: pin
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+
+    if (error) {
+      errEl.textContent = 'Login error: ' + error.message;
+      return;
+    }
+    if (!data || data.length === 0) {
+      errEl.textContent = 'Invalid phone number or PIN.';
+      return;
     }
 
-    function escapeHtml(str = '') {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    currentUser = data[0];
+    localStorage.setItem('sitetrack_user', JSON.stringify(currentUser));
+    enterApp();
+  }
+
+  function logout() {
+    localStorage.removeItem('sitetrack_user');
+    currentUser = null;
+    document.getElementById('appHeader').classList.add('hidden');
+    document.getElementById('appMain').classList.add('hidden');
+    document.getElementById('bottomNav').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginPin').value = '';
+  }
+
+  async function enterApp() {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('appMain').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    document.getElementById('userBadge').textContent =
+      `${currentUser.name} • ${currentUser.department || 'General'}`;
+
+    await loadColleagues();
+    await loadProjects();
+  }
+
+  function showTab(tabId) {
+    ['tabProjects', 'tabNewProject', 'tabTeam'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', id !== tabId);
+    });
+    document.getElementById('navProjects').classList.toggle('active', tabId === 'tabProjects');
+    document.getElementById('navNew').classList.toggle('active', tabId === 'tabNewProject');
+    document.getElementById('navTeam').classList.toggle('active', tabId === 'tabTeam');
+  }
+
+  // 4. Load assignee names from safe view (colleague_directory)
+  async function loadColleagues() {
+    const { data, error } = await sb
+      .from('colleague_directory')
+      .select('id, name, department')
+      .order('name');
+
+    if (error) {
+      console.error('Failed to load colleague_directory:', error);
+      return;
     }
 
-    function getInitials(name = '?') {
-      return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
+    colleagues = data || [];
+    const ownerSelect = document.getElementById('projOwner');
+    ownerSelect.innerHTML = colleagues.map(c =>
+      `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.department || 'General')})</option>`
+    ).join('');
+
+    const teamList = document.getElementById('teamList');
+    teamList.innerHTML = colleagues.length === 0
+      ? '<p class="muted">No colleagues found.</p>'
+      : colleagues.map(c => `
+          <div class="task-item">
+            <strong>${escapeHtml(c.name)}</strong>
+            <span class="muted">${escapeHtml(c.department || 'General')}</span>
+          </div>
+        `).join('');
+  }
+
+  // 5. Load projects and sub-tasks
+  async function loadProjects() {
+    const container = document.getElementById('projectsList');
+    container.innerHTML = '<p class="muted">Loading projects...</p>';
+
+    const { data: projects, error: pErr } = await sb
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (pErr) {
+      container.innerHTML = `<p class="error-msg">Error loading projects: ${escapeHtml(pErr.message)}</p>`;
+      return;
     }
 
-    function getUserById(id) {
-      return state.users.find(u => u.id === id) || null;
+    const { data: tasks } = await sb
+      .from('project_tasks')
+      .select('*')
+      .order('id');
+
+    const nameMap = Object.fromEntries(colleagues.map(c => [c.id, c.name]));
+
+    if (!projects || projects.length === 0) {
+      container.innerHTML = '<div class="card"><p class="muted">No projects yet. Tap "+ New Project" to add one.</p></div>';
+      return;
     }
 
-    function formatShortDate(dateStr) {
-      if (!dateStr) return 'No target date';
-      try {
-        const d = new Date(dateStr + 'T00:00:00');
-        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-      } catch {
-        return dateStr;
-      }
-    }
+    container.innerHTML = projects.map(p => {
+      const pTasks = (tasks || []).filter(t => t.project_id === p.id);
+      const doneCount = pTasks.filter(t => t.status === 'Completed').length;
+      const pct = pTasks.length ? Math.round((doneCount / pTasks.length) * 100) : 0;
 
-    function isOverdue(dateStr, status) {
-      if (!dateStr || status === 'Completed') return false;
-      const today = new Date().toISOString().split('T')[0];
-      return dateStr < today;
-    }
-
-    // =========================================================================
-    // 3. DATA LAYER (DUAL-MODE: LOCALSTORAGE DEMO vs SUPABASE LIVE)
-    // =========================================================================
-    function loadDemoData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_DATA);
-        const parsed = raw ? JSON.parse(raw) : defaultSeedData;
-        state.users = parsed.users || [];
-        state.projects = parsed.projects || [];
-        state.project_tasks = parsed.project_tasks || [];
-      } catch {
-        state.users = JSON.parse(JSON.stringify(defaultSeedData.users));
-        state.projects = JSON.parse(JSON.stringify(defaultSeedData.projects));
-        state.project_tasks = JSON.parse(JSON.stringify(defaultSeedData.project_tasks));
-      }
-      if (!localStorage.getItem(STORAGE_KEY_DATA)) saveDemoData();
-      ensureActiveUser();
-    }
-
-    function saveDemoData() {
-      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify({
-        users: state.users,
-        projects: state.projects,
-        project_tasks: state.project_tasks
-      }));
-    }
-
-    function ensureActiveUser() {
-      const savedId = localStorage.getItem(STORAGE_KEY_USER);
-      if (savedId && state.users.some(u => u.id === savedId)) {
-        state.activeUserId = savedId;
-      } else if (state.users.length > 0) {
-        state.activeUserId = state.users[0].id;
-        localStorage.setItem(STORAGE_KEY_USER, state.activeUserId);
-      } else {
-        state.activeUserId = null;
-      }
-    }
-
-    async function connectSupabase(url, anonKey, silent = false) {
-      if (!url || !anonKey) {
-        showToast('Please enter both Supabase URL and Anon Key.', 'error');
-        return false;
-      }
-      try {
-        state.isLoading = true;
-        render();
-        const client = window.supabase.createClient(url.trim(), anonKey.trim());
-
-        // Test connection & fetch all tables
-        const [uRes, pRes, tRes] = await Promise.all([
-          client.from('users').select('*').order('created_at', { ascending: true }),
-          client.from('projects').select('*').order('created_at', { ascending: false }),
-          client.from('project_tasks').select('*').order('created_at', { ascending: true })
-        ]);
-
-        if (uRes.error) throw uRes.error;
-        if (pRes.error) throw pRes.error;
-        if (tRes.error) throw tRes.error;
-
-        state.supabaseClient = client;
-        state.supabaseConfig = { url: url.trim(), anonKey: anonKey.trim() };
-        state.mode = 'supabase';
-        state.users = uRes.data || [];
-        state.projects = pRes.data || [];
-        state.project_tasks = tRes.data || [];
-        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.supabaseConfig));
-        ensureActiveUser();
-
-        state.isLoading = false;
-        updateConnectionBadge();
-        render();
-        if (!silent) showToast('Connected to Supabase Live!', 'success');
-        return true;
-      } catch (err) {
-        state.isLoading = false;
-        state.mode = 'demo';
-        state.supabaseClient = null;
-        updateConnectionBadge();
-        render();
-        console.error('Supabase connection error:', err);
-        showToast(`Supabase error: ${err.message || 'Check URL, Key & SQL tables'}`, 'error');
-        return false;
-      }
-    }
-
-    function disconnectSupabase() {
-      localStorage.removeItem(STORAGE_KEY_CONFIG);
-      state.mode = 'demo';
-      state.supabaseClient = null;
-      state.supabaseConfig = { url: '', anonKey: '' };
-      state.selectedProjectId = null;
-      loadDemoData();
-      updateConnectionBadge();
-      render();
-      showToast('Switched back to Demo Mode (localStorage).', 'info');
-    }
-
-    async function syncFromSupabase() {
-      if (state.mode !== 'supabase' || !state.supabaseClient) return;
-      await connectSupabase(state.supabaseConfig.url, state.supabaseConfig.anonKey, false);
-    }
-
-    // CRUD: Create User
-    async function createColleague({ name, phone_number, department }) {
-      if (state.mode === 'supabase') {
-        const { data, error } = await state.supabaseClient
-          .from('users')
-          .insert([{ name, phone_number, department }])
-          .select()
-          .single();
-        if (error) {
-          showToast(error.message || 'Failed to add colleague', 'error');
-          return false;
-        }
-        state.users.push(data);
-        if (!state.activeUserId) {
-          state.activeUserId = data.id;
-          localStorage.setItem(STORAGE_KEY_USER, data.id);
-        }
-      } else {
-        if (state.users.some(u => u.phone_number === phone_number)) {
-          showToast('Phone number already exists!', 'error');
-          return false;
-        }
-        const newUser = { id: genId('u'), name, phone_number, department };
-        state.users.push(newUser);
-        if (!state.activeUserId) {
-          state.activeUserId = newUser.id;
-          localStorage.setItem(STORAGE_KEY_USER, newUser.id);
-        }
-        saveDemoData();
-      }
-      showToast(`${name} added to team!`, 'success');
-      render();
-      return true;
-    }
-
-    // CRUD: Create Project
-    async function createProject({ title, description, primary_owner_id }) {
-      if (state.mode === 'supabase') {
-        const { data, error } = await state.supabaseClient
-          .from('projects')
-          .insert([{ title, description, primary_owner_id: primary_owner_id || null, status: 'Active' }])
-          .select()
-          .single();
-        if (error) {
-          showToast(error.message || 'Failed to create project', 'error');
-          return false;
-        }
-        state.projects.unshift(data);
-      } else {
-        const newProject = {
-          id: genId('p'),
-          title,
-          description,
-          primary_owner_id,
-          status: 'Active',
-          created_at: new Date().toISOString()
-        };
-        state.projects.unshift(newProject);
-        saveDemoData();
-      }
-      showToast('Project created! Open it to bifurcate tasks.', 'success');
-      render();
-      return true;
-    }
-
-    // CRUD: Create Sub-Task
-    async function createSubTask({ project_id, title, assigned_to_id, target_date, remarks }) {
-      if (state.mode === 'supabase') {
-        const { data, error } = await state.supabaseClient
-          .from('project_tasks')
-          .insert([{
-            project_id,
-            title,
-            assigned_to_id: assigned_to_id || null,
-            status: 'Pending',
-            target_date: target_date || null,
-            remarks: remarks || ''
-          }])
-          .select()
-          .single();
-        if (error) {
-          showToast(error.message || 'Failed to add sub-task', 'error');
-          return false;
-        }
-        state.project_tasks.push(data);
-      } else {
-        const newTask = {
-          id: genId('t'),
-          project_id,
-          title,
-          assigned_to_id,
-          status: 'Pending',
-          target_date: target_date || '',
-          remarks: remarks || ''
-        };
-        state.project_tasks.push(newTask);
-        saveDemoData();
-      }
-      await recomputeProjectStatus(project_id);
-      showToast('Sub-task assigned!', 'success');
-      render();
-      return true;
-    }
-
-    // CRUD: Update Sub-Task
-    async function updateSubTask(taskId, updates) {
-      const idx = state.project_tasks.findIndex(t => t.id === taskId);
-      if (idx === -1) return;
-      const task = state.project_tasks[idx];
-
-      if (state.mode === 'supabase') {
-        const { error } = await state.supabaseClient
-          .from('project_tasks')
-          .update(updates)
-          .eq('id', taskId);
-        if (error) {
-          showToast(error.message || 'Update failed', 'error');
-          return;
-        }
-      }
-
-      state.project_tasks[idx] = { ...task, ...updates };
-      if (state.mode === 'demo') saveDemoData();
-
-      await recomputeProjectStatus(task.project_id);
-      showToast('Task updated.', 'success');
-      render();
-    }
-
-    // Keep parent project status synced when all tasks are completed
-    async function recomputeProjectStatus(projectId) {
-      const pIdx = state.projects.findIndex(p => p.id === projectId);
-      if (pIdx === -1) return;
-      const tasks = state.project_tasks.filter(t => t.project_id === projectId);
-      const allDone = tasks.length > 0 && tasks.every(t => t.status === 'Completed');
-      const newStatus = allDone ? 'Completed' : 'Active';
-      if (state.projects[pIdx].status !== newStatus) {
-        state.projects[pIdx].status = newStatus;
-        if (state.mode === 'supabase') {
-          await state.supabaseClient.from('projects').update({ status: newStatus }).eq('id', projectId);
-        } else {
-          saveDemoData();
-        }
-      }
-    }
-
-    // CRUD: Export CSV & Delete Project (ON DELETE CASCADE)
-    async function exportAndDeleteProject(projectId) {
-      const project = state.projects.find(p => p.id === projectId);
-      if (!project) return;
-      const tasks = state.project_tasks.filter(t => t.project_id === projectId);
-      const owner = getUserById(project.primary_owner_id);
-
-      // 1. Build CSV for archiving
-      const headers = ['Project', 'Primary Owner', 'Sub-Task', 'Assigned To', 'Department', 'Status', 'Target Date', 'Remarks'];
-      const rows = tasks.length
-        ? tasks.map(t => {
-            const u = getUserById(t.assigned_to_id);
-            return [
-              project.title,
-              owner ? `${owner.name} (${owner.department})` : 'Unassigned',
-              t.title,
-              u ? u.name : 'Unassigned',
-              u ? u.department : '-',
-              t.status,
-              t.target_date || '-',
-              t.remarks || ''
-            ];
-          })
-        : [[project.title, owner ? owner.name : 'Unassigned', '(No sub-tasks)', '-', '-', project.status, '-', '']];
-
-      const csvContent = [headers, ...rows]
-        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${project.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_archive.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      // 2. Delete Project (Cascade deletes sub-tasks)
-      if (state.mode === 'supabase') {
-        const { error } = await state.supabaseClient.from('projects').delete().eq('id', projectId);
-        if (error) {
-          showToast(error.message || 'Delete failed', 'error');
-          return;
-        }
-      }
-
-      state.projects = state.projects.filter(p => p.id !== projectId);
-      state.project_tasks = state.project_tasks.filter(t => t.project_id !== projectId);
-      if (state.mode === 'demo') saveDemoData();
-
-      state.selectedProjectId = null;
-      showToast('CSV archived & project deleted from database!', 'success');
-      render();
-    }
-
-    // =========================================================================
-    // 4. UI RENDERING HELPERS
-    // =========================================================================
-    function updateConnectionBadge() {
-      const badge = document.getElementById('connection-badge');
-      if (state.mode === 'supabase') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 active:scale-95 transition';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Supabase Live</span>`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 active:scale-95 transition';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Demo Mode</span>`;
-      }
-    }
-
-    function updateActiveUserBar() {
-      const user = getUserById(state.activeUserId);
-      document.getElementById('active-user-avatar').textContent = user ? getInitials(user.name) : '?';
-      document.getElementById('active-user-name').textContent = user ? user.name : 'No User';
-      document.getElementById('active-user-dept').textContent = user ? user.department : 'Add in Setup';
-
-      // Update pending My Tasks badge count
-      const myPending = state.project_tasks.filter(t => t.assigned_to_id === state.activeUserId && t.status !== 'Completed').length;
-      const badge = document.getElementById('mytasks-badge');
-      if (myPending > 0) {
-        badge.textContent = myPending;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function statusBadgeClasses(status) {
-      if (status === 'Completed') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      if (status === 'In Progress') return 'bg-blue-50 text-blue-700 border-blue-200';
-      return 'bg-slate-100 text-slate-600 border-slate-200';
-    }
-
-    function getProjectProgress(projectId) {
-      const tasks = state.project_tasks.filter(t => t.project_id === projectId);
-      if (tasks.length === 0) return { done: 0, total: 0, pct: 0 };
-      const done = tasks.filter(t => t.status === 'Completed').length;
-      return { done, total: tasks.length, pct: Math.round((done / tasks.length) * 100) };
-    }
-
-    function switchTab(tab) {
-      state.activeTab = tab;
-      if (tab !== 'projects') state.selectedProjectId = null;
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === tab;
-        btn.className = isActive
-          ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-600 bg-brand-50/80 transition relative'
-          : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition relative';
-      });
-      render();
-    }
-
-    function openProjectDetail(projectId) {
-      state.selectedProjectId = projectId;
-      render();
-      document.getElementById('main-content').scrollTop = 0;
-    }
-
-    function closeProjectDetail() {
-      state.selectedProjectId = null;
-      render();
-    }
-
-    function dismissBanner() {
-      localStorage.setItem(STORAGE_KEY_BANNER, '1');
-      document.getElementById('pwa-banner').classList.add('hidden');
-    }
-
-    // Main Render Switcher
-    function render() {
-      updateConnectionBadge();
-      updateActiveUserBar();
-
-      const headerTitle = document.getElementById('header-title');
-      const headerSubtitle = document.getElementById('header-subtitle');
-      const backBtn = document.getElementById('header-back-btn');
-      const main = document.getElementById('main-content');
-
-      if (state.isLoading) {
-        main.innerHTML = `
-          <div class="flex flex-col items-center justify-center py-20 text-slate-500">
-            <div class="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-3"></div>
-            <p class="text-sm font-medium">Syncing with Supabase...</p>
-          </div>`;
-        return;
-      }
-
-      if (state.activeTab === 'projects') {
-        if (state.selectedProjectId) {
-          const project = state.projects.find(p => p.id === state.selectedProjectId);
-          if (project) {
-            backBtn.classList.remove('hidden');
-            headerTitle.textContent = 'Project Details';
-            headerSubtitle.textContent = 'Bifurcate & track sub-tasks';
-            main.innerHTML = renderProjectDetailView(project);
-            return;
-          }
-          state.selectedProjectId = null;
-        }
-        backBtn.classList.add('hidden');
-        headerTitle.textContent = 'SiteTrack';
-        headerSubtitle.textContent = `${state.projects.length} Active / Total Projects`;
-        main.innerHTML = renderProjectsListView();
-      } else if (state.activeTab === 'mytasks') {
-        backBtn.classList.add('hidden');
-        headerTitle.textContent = 'My Tasks';
-        const activeUser = getUserById(state.activeUserId);
-        headerSubtitle.textContent = activeUser ? `Assigned to ${activeUser.name}` : 'Select a colleague';
-        main.innerHTML = renderMyTasksView();
-      } else {
-        backBtn.classList.add('hidden');
-        headerTitle.textContent = 'Team & Setup';
-        headerSubtitle.textContent = 'Colleagues & Supabase DB';
-        main.innerHTML = renderSetupView();
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // VIEW: Projects List
-    // -------------------------------------------------------------------------
-    function renderProjectsListView() {
-      const totalTasks = state.project_tasks.length;
-      const completedTasks = state.project_tasks.filter(t => t.status === 'Completed').length;
-      const activeProjects = state.projects.filter(p => p.status !== 'Completed').length;
-
-      let cardsHtml = '';
-      if (state.projects.length === 0) {
-        cardsHtml = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-            <div class="text-3xl mb-2">📋</div>
-            <h3 class="text-sm font-bold text-slate-800">No Projects Yet</h3>
-            <p class="text-xs text-slate-500 mt-1">Create a new project and assign a primary responsible person to begin bifurcating sub-tasks.</p>
-            <button onclick="openNewProjectModal()" class="mt-4 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-sm hover:bg-brand-700 transition">+ New Project</button>
-          </div>`;
-      } else {
-        cardsHtml = state.projects.map(p => {
-          const owner = getUserById(p.primary_owner_id);
-          const prog = getProjectProgress(p.id);
-          return `
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md transition fade-in">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClasses(p.status)}">${escapeHtml(p.status)}</span>
-                  <h3 class="text-sm font-bold text-slate-900 mt-1.5 leading-snug">${escapeHtml(p.title)}</h3>
-                </div>
-                <div class="text-right shrink-0">
-                  <span class="text-lg font-extrabold text-brand-600 leading-none">${prog.pct}%</span>
-                  <p class="text-[10px] text-slate-400 font-medium">${prog.done}/${prog.total} done</p>
-                </div>
-              </div>
-
-              ${p.description ? `<p class="text-xs text-slate-500 mt-1.5 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
-
-              <!-- Progress Bar -->
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
-                <div class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: ${prog.pct}%"></div>
-              </div>
-
-              <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <div class="w-7 h-7 rounded-full bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                    ${owner ? getInitials(owner.name) : '?'}
-                  </div>
-                  <div class="min-w-0">
-                    <p class="text-[11px] font-semibold text-slate-800 truncate">${owner ? escapeHtml(owner.name) : 'Unassigned'}</p>
-                    <p class="text-[10px] text-slate-500 truncate">${owner ? escapeHtml(owner.department) : 'No owner'}</p>
-                  </div>
-                </div>
-
-                <button onclick="openProjectDetail('${p.id}')" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold shrink-0 active:scale-95 transition">
-                  Bifurcate / Open →
-                </button>
-              </div>
-            </div>`;
-        }).join('');
-      }
+      const optionsHtml = colleagues.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+      ).join('');
 
       return `
-        <!-- Quick KPI Summary -->
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
-            <p class="text-lg font-extrabold text-slate-900">${activeProjects}</p>
-            <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Active</p>
+        <div class="card">
+          <div class="row">
+            <strong>${escapeHtml(p.title)}</strong>
+            <button class="danger" onclick="deleteProject('${p.id}')">Delete</button>
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
-            <p class="text-lg font-extrabold text-brand-600">${totalTasks}</p>
-            <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Sub-Tasks</p>
+          <div class="muted" style="margin-top:3px;">
+            Lead: ${escapeHtml(nameMap[p.primary_owner_id] || 'Unassigned')} • ${doneCount}/${pTasks.length} done (${pct}%)
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
-            <p class="text-lg font-extrabold text-emerald-600">${completedTasks}</p>
-            <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Completed</p>
-          </div>
-        </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
 
-        <!-- Section Header + CTA -->
-        <div class="flex items-center justify-between pt-1">
-          <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">All Projects</h2>
-          <button onclick="openNewProjectModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-sm shadow-brand-600/20 hover:bg-brand-700 active:scale-95 transition">
-            <span>+ New Project</span>
-          </button>
-        </div>
-
-        <div class="space-y-3">${cardsHtml}</div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // VIEW: Project Detail (Bifurcation View)
-    // -------------------------------------------------------------------------
-    function renderProjectDetailView(project) {
-      const owner = getUserById(project.primary_owner_id);
-      const prog = getProjectProgress(project.id);
-      const tasks = state.project_tasks.filter(t => t.project_id === project.id);
-
-      const tasksHtml = tasks.length === 0
-        ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center">
-             <p class="text-xs text-slate-500">No sub-tasks bifurcated yet. Tap <strong>+ Add Sub-Task</strong> to assign activities.</p>
-           </div>`
-        : tasks.map(t => {
-            const assignee = getUserById(t.assigned_to_id);
-            const overdue = isOverdue(t.target_date, t.status);
-            return `
-              <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs space-y-2.5 fade-in">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <h4 class="text-sm font-bold text-slate-900 leading-snug ${t.status === 'Completed' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</h4>
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                      <span class="text-[11px] font-medium text-slate-600">👤 ${assignee ? `${escapeHtml(assignee.name)} <span class="text-slate-400">(${escapeHtml(assignee.department)})</span>` : 'Unassigned'}</span>
-                      <span class="text-[11px] font-medium ${overdue ? 'text-rose-600 font-semibold' : 'text-slate-500'}">📅 ${formatShortDate(t.target_date)}${overdue ? ' • Overdue' : ''}</span>
-                    </div>
-                  </div>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${statusBadgeClasses(t.status)}">${t.status}</span>
-                </div>
-
-                ${t.remarks ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-2.5 py-2 border border-slate-100 leading-relaxed">💬 ${escapeHtml(t.remarks)}</p>` : ''}
-
-                <!-- Quick Inline Controls -->
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <select onchange="updateSubTask('${t.id}', { status: this.value })" class="text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>⏳ Pending</option>
-                    <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>🔄 In Progress</option>
-                    <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>✅ Completed</option>
-                  </select>
-
-                  <button onclick="openEditTaskModal('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
-                    Edit / Reassign
-                  </button>
-                </div>
-              </div>`;
-          }).join('');
-
-      return `
-        <!-- Project Summary Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClasses(project.status)}">${escapeHtml(project.status)}</span>
-              <h2 class="text-base font-extrabold text-slate-900 mt-1.5 leading-snug">${escapeHtml(project.title)}</h2>
+          ${pTasks.map(t => `
+            <div class="task-item">
+              <div class="row">
+                <span style="font-size:0.9rem; font-weight:600;">${escapeHtml(t.title)}</span>
+                <select style="width:auto; padding:4px 8px; font-size:0.78rem;"
+                        onchange="updateTaskStatus('${t.id}', this.value)">
+                  <option ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                  <option ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </div>
+              <div class="muted">Assigned to: ${escapeHtml(nameMap[t.assigned_to_id] || 'Unassigned')}</div>
             </div>
-            <span class="text-xl font-extrabold text-brand-600">${prog.pct}%</span>
-          </div>
-          ${project.description ? `<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(project.description)}</p>` : ''}
+          `).join('')}
 
-          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-3">
-            <div class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: ${prog.pct}%"></div>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-1.5 font-medium">${prog.done} of ${prog.total} sub-tasks completed</p>
-
-          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
-              ${owner ? getInitials(owner.name) : '?'}
+          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+            <input id="newTaskTitle_${p.id}" placeholder="Add sub-task (e.g. Vendor identification)" style="margin-bottom:6px;" />
+            <div class="row">
+              <select id="newTaskOwner_${p.id}" style="flex:1;">${optionsHtml}</select>
+              <button class="secondary" onclick="addTask('${p.id}')">+ Add</button>
             </div>
-            <div>
-              <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Primary Responsible</p>
-              <p class="text-xs font-bold text-slate-800">${owner ? `${escapeHtml(owner.name)} • ${escapeHtml(owner.department)}` : 'Unassigned'}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bifurcated Sub-Tasks Header -->
-        <div class="flex items-center justify-between pt-1">
-          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Bifurcated Sub-Tasks (${tasks.length})</h3>
-          <button onclick="openNewTaskModal('${project.id}')" class="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-sm hover:bg-brand-700 active:scale-95 transition">
-            + Add Sub-Task
-          </button>
-        </div>
-
-        <div class="space-y-2.5">${tasksHtml}</div>
-
-        <!-- Archive & Delete Space-Saving Action -->
-        <div class="pt-4">
-          <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5">
-            <h4 class="text-xs font-bold text-rose-800">Close Out & Free Database Space</h4>
-            <p class="text-[11px] text-rose-700/80 mt-0.5 leading-relaxed">Downloads a complete CSV audit trail to your device, then deletes this project and all linked sub-tasks (<code>ON DELETE CASCADE</code>).</p>
-            <button onclick="confirmExportDelete('${project.id}')" class="mt-3 w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 active:scale-95 transition">
-              📥 Export CSV & Delete Project
-            </button>
           </div>
         </div>
       `;
-    }
+    }).join('');
+  }
 
-    // -------------------------------------------------------------------------
-    // VIEW: My Tasks (Filtered by Acting As user)
-    // -------------------------------------------------------------------------
-    function renderMyTasksView() {
-      const user = getUserById(state.activeUserId);
-      if (!user) {
-        return `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500">Add a colleague in <strong>Team & Setup</strong> first.</div>`;
-      }
+  async function createProject() {
+    const title = document.getElementById('projTitle').value.trim();
+    const ownerId = document.getElementById('projOwner').value;
+    if (!title) return alert('Enter a project title.');
 
-      const myTasks = state.project_tasks.filter(t => t.assigned_to_id === user.id);
-      if (myTasks.length === 0) {
-        return `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-            <div class="text-3xl mb-2">🎉</div>
-            <h3 class="text-sm font-bold text-slate-800">All Clear, ${escapeHtml(user.name)}!</h3>
-            <p class="text-xs text-slate-500 mt-1">No sub-tasks are currently assigned to you.</p>
-          </div>`;
-      }
-
-      return `
-        <div class="space-y-2.5">
-          ${myTasks.map(t => {
-            const project = state.projects.find(p => p.id === t.project_id);
-            const overdue = isOverdue(t.target_date, t.status);
-            return `
-              <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2 fade-in">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <button onclick="state.activeTab='projects'; openProjectDetail('${t.project_id}')" class="text-[11px] font-semibold text-brand-600 hover:underline text-left">
-                      📁 ${project ? escapeHtml(project.title) : 'Project'}
-                    </button>
-                    <h4 class="text-sm font-bold text-slate-900 mt-0.5 ${t.status === 'Completed' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</h4>
-                    <p class="text-[11px] ${overdue ? 'text-rose-600 font-semibold' : 'text-slate-500'} mt-0.5">📅 Target: ${formatShortDate(t.target_date)}${overdue ? ' (Overdue)' : ''}</p>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${statusBadgeClasses(t.status)}">${t.status}</span>
-                </div>
-
-                ${t.remarks ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-100">💬 ${escapeHtml(t.remarks)}</p>` : ''}
-
-                <div class="pt-2 border-t border-slate-100 grid grid-cols-3 gap-1.5">
-                  ${['Pending', 'In Progress', 'Completed'].map(st => `
-                    <button onclick="updateSubTask('${t.id}', { status: '${st}' })"
-                      class="py-1.5 rounded-lg text-[11px] font-semibold transition border ${
-                        t.status === st
-                          ? (st === 'Completed' ? 'bg-emerald-600 text-white border-emerald-600' : st === 'In Progress' ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-700 text-white border-slate-700')
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                      }">
-                      ${st}
-                    </button>
-                  `).join('')}
-                </div>
-              </div>`;
-          }).join('')}
-        </div>`;
-    }
-
-    // -------------------------------------------------------------------------
-    // VIEW: Team & Supabase Setup
-    // -------------------------------------------------------------------------
-    function renderSetupView() {
-      const userOptions = state.users.map(u =>
-        `<option value="${u.id}" ${u.id === state.activeUserId ? 'selected' : ''}>${escapeHtml(u.name)} — ${escapeHtml(u.department)} (${escapeHtml(u.phone_number)})</option>`
-      ).join('');
-
-      return `
-        <!-- 1. Acting As Switcher (No paid SMS OTP needed) -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">👤 Acting As (Colleague Switcher)</h3>
-            <span class="text-[10px] font-semibold text-slate-400">Testing Mode</span>
-          </div>
-          <p class="text-[11px] text-slate-500">Switch profiles by phone number to view or update assigned tasks without SMS OTP costs.</p>
-          <select onchange="switchActiveUser(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-            ${userOptions || '<option value="">No colleagues yet</option>'}
-          </select>
-        </section>
-
-        <!-- 2. Add Colleague Form -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-          <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">➕ Add Colleague</h3>
-          <form onsubmit="handleAddColleague(event)" class="space-y-2.5">
-            <input id="col-name" type="text" required placeholder="Full Name (e.g., Suresh B.)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="col-phone" type="tel" required placeholder="Phone Number" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              <input id="col-dept" type="text" required placeholder="Department" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition">
-              Save Colleague
-            </button>
-          </form>
-        </section>
-
-        <!-- 3. Supabase Live Connection -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">⚡ Supabase Database Connection</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${state.mode === 'supabase' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-              ${state.mode === 'supabase' ? 'LIVE' : 'DEMO'}
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">Enter your free-tier Supabase Project URL and public <strong>anon</strong> key to sync projects & sub-tasks live.</p>
-
-          <form onsubmit="handleConnectSupabase(event)" class="space-y-2.5">
-            <input id="sb-url" type="url" required value="${escapeHtml(state.supabaseConfig.url)}" placeholder="https://xyzcompany.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            <input id="sb-key" type="password" required value="${escapeHtml(state.supabaseConfig.anonKey)}" placeholder="Public anon key (eyJ...)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            <div class="flex gap-2">
-              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 active:scale-95 transition">
-                Connect & Sync
-              </button>
-              ${state.mode === 'supabase' ? `
-                <button type="button" onclick="syncFromSupabase()" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">Refresh</button>
-                <button type="button" onclick="disconnectSupabase()" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition">Disconnect</button>
-              ` : ''}
-            </div>
-          </form>
-
-          <!-- Collapsible SQL Schema Helper -->
-          <details class="group pt-2 border-t border-slate-100">
-            <summary class="cursor-pointer text-xs font-semibold text-brand-600 flex items-center justify-between list-none">
-              <span>📄 Copy Supabase SQL Schema</span>
-              <span class="group-open:rotate-180 transition text-slate-400">▾</span>
-            </summary>
-            <div class="mt-2.5 space-y-2">
-              <pre id="sql-schema-box" class="bg-slate-900 text-emerald-300 text-[10px] leading-relaxed p-3 rounded-xl overflow-x-auto font-mono max-h-56">${escapeHtml(SUPABASE_SQL_SCHEMA)}</pre>
-              <button type="button" onclick="copySqlSchema()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-                Copy SQL to Clipboard
-              </button>
-            </div>
-          </details>
-        </section>
-      `;
-    }
-
-    // =========================================================================
-    // 5. MODALS & FORM HANDLERS
-    // =========================================================================
-    function openModal(html) {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = html;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-    }
-
-    function closeModal() {
-      const overlay = document.getElementById('modal-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    }
-
-    document.getElementById('modal-overlay').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-overlay') closeModal();
+    const { error } = await sb.from('projects').insert({
+      title,
+      primary_owner_id: ownerId,
+      status: 'In Progress'
     });
 
-    function openNewProjectModal() {
-      const options = state.users.map(u =>
-        `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.department)})</option>`
-      ).join('');
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-base font-extrabold text-slate-900">Create New Project</h3>
-          <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-700 text-lg">✕</button>
-        </div>
-        <form onsubmit="handleCreateProject(event)" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Project / Main Task Title</label>
-            <input id="np-title" type="text" required placeholder="e.g., Construction of a Visitor Room" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Responsible Person</label>
-            <select id="np-owner" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-              ${options}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Brief Description (optional)</label>
-            <textarea id="np-desc" rows="2" placeholder="Scope, location, or budget note..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition mt-2">
-            Create Project
-          </button>
-        </form>
-      `);
-    }
+    if (error) return alert('Error creating project: ' + error.message);
+    document.getElementById('projTitle').value = '';
+    showTab('tabProjects');
+    await loadProjects();
+  }
 
-    function openNewTaskModal(projectId) {
-      const options = state.users.map(u =>
-        `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.department)})</option>`
-      ).join('');
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-base font-extrabold text-slate-900">Bifurcate Sub-Task</h3>
-          <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-700 text-lg">✕</button>
-        </div>
-        <form onsubmit="handleCreateSubTask(event, '${projectId}')" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Activity Title</label>
-            <input id="nt-title" type="text" required placeholder="e.g., Vendor Identification" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Assign To Colleague</label>
-            <select id="nt-assignee" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-              ${options}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Date</label>
-            <input id="nt-date" type="date" value="${addDaysISO(7)}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
-            <textarea id="nt-remarks" rows="2" placeholder="Specific instructions or notes..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition">
-            Assign Sub-Task
-          </button>
-        </form>
-      `);
-    }
+  async function addTask(projectId) {
+    const titleEl = document.getElementById(`newTaskTitle_${projectId}`);
+    const ownerEl = document.getElementById(`newTaskOwner_${projectId}`);
+    const title = titleEl.value.trim();
+    if (!title) return alert('Enter a sub-task name.');
 
-    function openEditTaskModal(taskId) {
-      const task = state.project_tasks.find(t => t.id === taskId);
-      if (!task) return;
-      const options = state.users.map(u =>
-        `<option value="${u.id}" ${u.id === task.assigned_to_id ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.department)})</option>`
-      ).join('');
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-base font-extrabold text-slate-900">Edit / Reassign Sub-Task</h3>
-          <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-700 text-lg">✕</button>
-        </div>
-        <form onsubmit="handleEditSubTask(event, '${taskId}')" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Activity Title</label>
-            <input id="et-title" type="text" required value="${escapeHtml(task.title)}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned To</label>
-            <select id="et-assignee" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-              ${options}
-            </select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-              <select id="et-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                <option value="Pending" ${task.status === 'Pending' ? 'selected' : ''}>Pending</option>
-                <option value="In Progress" ${task.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                <option value="Completed" ${task.status === 'Completed' ? 'selected' : ''}>Completed</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Target Date</label>
-              <input id="et-date" type="date" value="${task.target_date || ''}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
-            <textarea id="et-remarks" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">${escapeHtml(task.remarks || '')}</textarea>
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition">
-            Save Changes
-          </button>
-        </form>
-      `);
-    }
-
-    async function handleCreateProject(e) {
-      e.preventDefault();
-      const ok = await createProject({
-        title: document.getElementById('np-title').value.trim(),
-        primary_owner_id: document.getElementById('np-owner').value,
-        description: document.getElementById('np-desc').value.trim()
-      });
-      if (ok) closeModal();
-    }
-
-    async function handleCreateSubTask(e, projectId) {
-      e.preventDefault();
-      const ok = await createSubTask({
-        project_id: projectId,
-        title: document.getElementById('nt-title').value.trim(),
-        assigned_to_id: document.getElementById('nt-assignee').value,
-        target_date: document.getElementById('nt-date').value,
-        remarks: document.getElementById('nt-remarks').value.trim()
-      });
-      if (ok) closeModal();
-    }
-
-    async function handleEditSubTask(e, taskId) {
-      e.preventDefault();
-      await updateSubTask(taskId, {
-        title: document.getElementById('et-title').value.trim(),
-        assigned_to_id: document.getElementById('et-assignee').value,
-        status: document.getElementById('et-status').value,
-        target_date: document.getElementById('et-date').value || null,
-        remarks: document.getElementById('et-remarks').value.trim()
-      });
-      closeModal();
-    }
-
-    async function handleAddColleague(e) {
-      e.preventDefault();
-      const name = document.getElementById('col-name').value.trim();
-      const phone_number = document.getElementById('col-phone').value.trim();
-      const department = document.getElementById('col-dept').value.trim();
-      const ok = await createColleague({ name, phone_number, department });
-      if (ok) {
-        document.getElementById('col-name').value = '';
-        document.getElementById('col-phone').value = '';
-        document.getElementById('col-dept').value = '';
-      }
-    }
-
-    async function handleConnectSupabase(e) {
-      e.preventDefault();
-      const url = document.getElementById('sb-url').value.trim();
-      const key = document.getElementById('sb-key').value.trim();
-      await connectSupabase(url, key, false);
-    }
-
-    function switchActiveUser(userId) {
-      state.activeUserId = userId;
-      localStorage.setItem(STORAGE_KEY_USER, userId);
-      const u = getUserById(userId);
-      showToast(`Acting as ${u ? u.name : 'Colleague'}`, 'info');
-      render();
-    }
-
-    function copySqlSchema() {
-      const textarea = document.createElement('textarea');
-      textarea.value = SUPABASE_SQL_SCHEMA;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('SQL schema copied to clipboard!', 'success');
-      } catch {
-        showToast('Could not copy automatically. Please select text manually.', 'error');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    // Custom Confirm Modal Helpers
-    let pendingConfirmAction = null;
-    function confirmExportDelete(projectId) {
-      const project = state.projects.find(p => p.id === projectId);
-      if (!project) return;
-      document.getElementById('confirm-title').textContent = 'Export CSV & Delete Project?';
-      document.getElementById('confirm-message').textContent =
-        `This will download a CSV archive for "${project.title}" and permanently delete the project and all its sub-tasks to save database space.`;
-      pendingConfirmAction = () => exportAndDeleteProject(projectId);
-      const overlay = document.getElementById('confirm-overlay');
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-    }
-
-    document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
-      const fn = pendingConfirmAction;
-      closeConfirm();
-      if (fn) await fn();
+    const { error } = await sb.from('project_tasks').insert({
+      project_id: projectId,
+      title,
+      assigned_to_id: ownerEl.value,
+      status: 'Pending'
     });
 
-    function closeConfirm() {
-      pendingConfirmAction = null;
-      const overlay = document.getElementById('confirm-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    }
+    if (error) return alert('Error adding sub-task: ' + error.message);
+    await loadProjects();
+  }
 
-    // Toast Notifications
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-slate-900 text-white border-emerald-500/50',
-        error: 'bg-rose-600 text-white border-rose-400',
-        info: 'bg-brand-700 text-white border-brand-400'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 slide-up ${colors[type] || colors.info}`;
-      el.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '!' : 'ℹ'}</span><span class="flex-1">${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 250);
-      }, 2800);
-    }
+  async function updateTaskStatus(taskId, status) {
+    const { error } = await sb
+      .from('project_tasks')
+      .update({ status })
+      .eq('id', taskId);
+    if (error) return alert('Error updating status: ' + error.message);
+    await loadProjects();
+  }
 
-    // =========================================================================
-    // 6. INITIALIZATION
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (localStorage.getItem(STORAGE_KEY_BANNER) === '1') {
-        document.getElementById('pwa-banner').classList.add('hidden');
-      }
+  async function deleteProject(projectId) {
+    if (!confirm('Delete this project and all its sub-tasks?')) return;
+    const { error } = await sb.from('projects').delete().eq('id', projectId);
+    if (error) return alert('Error deleting project: ' + error.message);
+    await loadProjects();
+  }
 
-      loadDemoData();
-
-      // Auto-reconnect if Supabase config was saved previously
-      try {
-        const savedCfg = localStorage.getItem(STORAGE_KEY_CONFIG);
-        if (savedCfg) {
-          const parsed = JSON.parse(savedCfg);
-          if (parsed.url && parsed.anonKey) {
-            state.supabaseConfig = parsed;
-            await connectSupabase(parsed.url, parsed.anonKey, true);
-          }
-        }
-      } catch {
-        // Fallback silently to Demo Mode
-      }
-
-      render();
-    });
-  </script>
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
 </body>
 </html>
