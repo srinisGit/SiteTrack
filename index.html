@@ -76,6 +76,8 @@
     @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
   </style>
+
+ <script src="config.js"></script> 
 </head>
 <body class="text-slate-800 antialiased">
 
@@ -102,7 +104,8 @@
           <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 leading-none mt-0.5">Internal Project Tracker</p>
         </div>
       </div>
-
+      const DEFAULT_SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL || '';
+      const DEFAULT_SUPABASE_KEY = window.APP_CONFIG?.SUPABASE_KEY || '';
       <!-- Connection Status Badge -->
       <button onclick="switchTab('setup')" id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 active:scale-95 transition">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
