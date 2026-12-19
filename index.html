@@ -13,7 +13,6 @@
       --card: #ffffff;
       --primary: #0f172a;
       --accent: #2563eb;
-      --accent-light: #eff6ff;
       --success: #16a34a;
       --warning: #d97706;
       --danger: #dc2626;
@@ -35,7 +34,7 @@
       background: rgba(255,255,255,0.14); color: #fff; border: none;
       padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
     }
-    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--card); border-radius: var(--radius); padding: 14px;
       margin-bottom: 12px; border: 1px solid var(--border);
@@ -66,11 +65,15 @@
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap;
     }
     .badge.Pending { background: #fef3c7; color: #92400e; }
-    .badge.In\ Progress { background: #dbeafe; color: #1e40af; }
+    .badge.InProgress { background: #dbeafe; color: #1e40af; }
     .badge.Completed { background: #dcfce7; color: #166534; }
+    .admin-pill {
+      display: inline-block; background: #dbeafe; color: #1e40af; font-size: 0.7rem;
+      font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 6px;
+    }
     .task-item {
       border-top: 1px solid var(--border); padding: 10px 0;
       display: flex; flex-direction: column; gap: 6px;
@@ -81,13 +84,25 @@
     }
     .progress-fill { height: 100%; background: var(--success); transition: width 0.25s; }
     .error-msg { color: var(--danger); font-size: 0.84rem; margin-top: 10px; }
+    .ok-msg { color: var(--success); font-size: 0.84rem; margin-top: 10px; font-weight: 600; }
+    .overview-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.82rem; }
+    .overview-table th, .overview-table td {
+      text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top;
+    }
+    .overview-table th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter-btn {
+      padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px;
+      background: #fff; font-size: 0.78rem; font-weight: 600; cursor: pointer; color: var(--muted);
+    }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
       border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0;
     }
     .nav button {
-      background: none; border: none; font-size: 0.82rem; color: var(--muted);
-      font-weight: 600; padding: 6px 14px; cursor: pointer;
+      background: none; border: none; font-size: 0.8rem; color: var(--muted);
+      font-weight: 600; padding: 6px 10px; cursor: pointer;
     }
     .nav button.active { color: var(--accent); }
     .hidden { display: none !important; }
@@ -117,13 +132,28 @@
 
   <!-- MAIN APP -->
   <main id="appMain" class="hidden">
-    <!-- PROJECTS LIST -->
+    <!-- PROJECTS LIST (Manage & Update) -->
     <section id="tabProjects">
       <div class="row" style="margin-bottom:10px;">
-        <h2 style="font-size:1.05rem;">Active Projects</h2>
+        <h2 style="font-size:1.05rem;">Manage Projects</h2>
         <button class="secondary" onclick="showTab('tabNewProject')">+ New Project</button>
       </div>
       <div id="projectsList"></div>
+    </section>
+
+    <!-- ALL PROJECTS OVERVIEW (NEW TAB) -->
+    <section id="tabOverview" class="hidden">
+      <div class="row" style="margin-bottom:8px;">
+        <h2 style="font-size:1.05rem;">All Projects Overview</h2>
+        <button class="secondary" onclick="loadOverview()">Refresh</button>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="All" onclick="setOverviewFilter('All', this)">All</button>
+        <button class="filter-btn" data-filter="Pending" onclick="setOverviewFilter('Pending', this)">Pending</button>
+        <button class="filter-btn" data-filter="In Progress" onclick="setOverviewFilter('In Progress', this)">In Progress</button>
+        <button class="filter-btn" data-filter="Completed" onclick="setOverviewFilter('Completed', this)">Completed</button>
+      </div>
+      <div id="overviewList"></div>
     </section>
 
     <!-- NEW PROJECT -->
@@ -138,8 +168,23 @@
       </div>
     </section>
 
-    <!-- DIRECTORY -->
+    <!-- TEAM & ADMIN ADD USER -->
     <section id="tabTeam" class="hidden">
+      <div id="adminAddCard" class="card hidden">
+        <h2 style="font-size:1.05rem; margin-bottom:4px;">Add / Update Team Member <span class="admin-pill">ADMIN</span></h2>
+        <p class="muted" style="margin-bottom:8px;">Only visible to users in the Admin / Administration department.</p>
+        <label for="newMemberName">Full Name</label>
+        <input id="newMemberName" placeholder="e.g. Rajesh Kumar" />
+        <label for="newMemberDept">Department</label>
+        <input id="newMemberDept" placeholder="e.g. Civil, Electrical, Admin, Procurement" />
+        <label for="newMemberPhone">Phone Number</label>
+        <input id="newMemberPhone" type="tel" placeholder="e.g. 9876543215" />
+        <label for="newMemberPin">Initial 4-Digit PIN</label>
+        <input id="newMemberPin" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 1234" />
+        <button class="primary" id="addMemberBtn" onclick="addTeamMember()">Save Team Member</button>
+        <div id="addMemberMsg"></div>
+      </div>
+
       <div class="card">
         <h2 style="font-size:1.05rem; margin-bottom:8px;">Colleague Directory</h2>
         <p class="muted" style="margin-bottom:10px;">Names and departments only (phone numbers and PINs are hidden for security).</p>
@@ -150,6 +195,7 @@
 
   <nav id="bottomNav" class="nav hidden">
     <button id="navProjects" class="active" onclick="showTab('tabProjects')">Projects</button>
+    <button id="navOverview" onclick="showTab('tabOverview')">Overview</button>
     <button id="navNew" onclick="showTab('tabNewProject')">+ Project</button>
     <button id="navTeam" onclick="showTab('tabTeam')">Team</button>
   </nav>
@@ -165,6 +211,11 @@
 
   let currentUser = null;
   let colleagues = [];
+  let overviewFilter = 'All';
+
+  function isAdminUser() {
+    return (currentUser?.department || '').toLowerCase().includes('admin');
+  }
 
   // 2. Check existing session on load
   window.addEventListener('DOMContentLoaded', () => {
@@ -214,11 +265,13 @@
 
     currentUser = data[0];
     localStorage.setItem('sitetrack_user', JSON.stringify(currentUser));
+    sessionStorage.setItem('sitetrack_pin', pin);
     enterApp();
   }
 
   function logout() {
     localStorage.removeItem('sitetrack_user');
+    sessionStorage.removeItem('sitetrack_pin');
     currentUser = null;
     document.getElementById('appHeader').classList.add('hidden');
     document.getElementById('appMain').classList.add('hidden');
@@ -235,17 +288,23 @@
     document.getElementById('userBadge').textContent =
       `${currentUser.name} • ${currentUser.department || 'General'}`;
 
+    document.getElementById('adminAddCard').classList.toggle('hidden', !isAdminUser());
+
     await loadColleagues();
     await loadProjects();
   }
 
   function showTab(tabId) {
-    ['tabProjects', 'tabNewProject', 'tabTeam'].forEach(id => {
+    ['tabProjects', 'tabOverview', 'tabNewProject', 'tabTeam'].forEach(id => {
       document.getElementById(id).classList.toggle('hidden', id !== tabId);
     });
     document.getElementById('navProjects').classList.toggle('active', tabId === 'tabProjects');
+    document.getElementById('navOverview').classList.toggle('active', tabId === 'tabOverview');
     document.getElementById('navNew').classList.toggle('active', tabId === 'tabNewProject');
     document.getElementById('navTeam').classList.toggle('active', tabId === 'tabTeam');
+
+    if (tabId === 'tabOverview') loadOverview();
+    if (tabId === 'tabProjects') loadProjects();
   }
 
   // 4. Load assignee names from safe view (colleague_directory)
@@ -277,7 +336,60 @@
         `).join('');
   }
 
-  // 5. Load projects and sub-tasks
+  // Admin: Add / Update team member via secure RPC
+  async function addTeamMember() {
+    const name = document.getElementById('newMemberName').value.trim();
+    const dept = document.getElementById('newMemberDept').value.trim();
+    const phone = document.getElementById('newMemberPhone').value.trim();
+    const pin = document.getElementById('newMemberPin').value.trim();
+    const msgEl = document.getElementById('addMemberMsg');
+    const btn = document.getElementById('addMemberBtn');
+    msgEl.className = '';
+    msgEl.textContent = '';
+
+    const adminPin = sessionStorage.getItem('sitetrack_pin') || '';
+    if (!adminPin) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = 'Please log out and sign in again to authorize adding members.';
+      return;
+    }
+    if (!name || !dept || !phone || !pin) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = 'Fill in Name, Department, Phone Number, and PIN.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const { error } = await sb.rpc('admin_add_colleague', {
+      p_admin_phone: currentUser.phone_number,
+      p_admin_pin: adminPin,
+      p_name: name,
+      p_department: dept,
+      p_phone: phone,
+      p_pin: pin
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Save Team Member';
+
+    if (error) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = error.message;
+      return;
+    }
+
+    msgEl.className = 'ok-msg';
+    msgEl.textContent = `${name} saved successfully!`;
+    document.getElementById('newMemberName').value = '';
+    document.getElementById('newMemberDept').value = '';
+    document.getElementById('newMemberPhone').value = '';
+    document.getElementById('newMemberPin').value = '';
+    await loadColleagues();
+  }
+
+  // 5. Load projects and sub-tasks (Manage view)
   async function loadProjects() {
     const container = document.getElementById('projectsList');
     container.innerHTML = '<p class="muted">Loading projects...</p>';
@@ -351,6 +463,83 @@
     }).join('');
   }
 
+  // 6. All Projects Overview tab
+  function setOverviewFilter(status, btn) {
+    overviewFilter = status;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadOverview();
+  }
+
+  async function loadOverview() {
+    const container = document.getElementById('overviewList');
+    container.innerHTML = '<p class="muted">Loading overview...</p>';
+
+    const { data: projects, error: pErr } = await sb
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (pErr) {
+      container.innerHTML = `<p class="error-msg">Error: ${escapeHtml(pErr.message)}</p>`;
+      return;
+    }
+
+    const { data: tasks } = await sb
+      .from('project_tasks')
+      .select('*')
+      .order('id');
+
+    const nameMap = Object.fromEntries(colleagues.map(c => [c.id, c.name]));
+
+    if (!projects || projects.length === 0) {
+      container.innerHTML = '<div class="card"><p class="muted">No projects found.</p></div>';
+      return;
+    }
+
+    container.innerHTML = projects.map(p => {
+      const allTasks = (tasks || []).filter(t => t.project_id === p.id);
+      const filteredTasks = overviewFilter === 'All'
+        ? allTasks
+        : allTasks.filter(t => t.status === overviewFilter);
+
+      if (overviewFilter !== 'All' && filteredTasks.length === 0) return '';
+
+      const doneCount = allTasks.filter(t => t.status === 'Completed').length;
+      const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
+
+      return `
+        <div class="card">
+          <div class="row">
+            <strong>${escapeHtml(p.title)}</strong>
+            <span class="muted">${pct}% done</span>
+          </div>
+          <div class="muted" style="margin-top:2px;">
+            Lead: ${escapeHtml(nameMap[p.primary_owner_id] || 'Unassigned')} • ${doneCount}/${allTasks.length} completed
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          ${filteredTasks.length === 0
+            ? '<p class="muted">No sub-tasks added yet.</p>'
+            : `<table class="overview-table">
+                <thead>
+                  <tr><th>Sub-Task</th><th>Assignee</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  ${filteredTasks.map(t => `
+                    <tr>
+                      <td>${escapeHtml(t.title)}</td>
+                      <td>${escapeHtml(nameMap[t.assigned_to_id] || 'Unassigned')}</td>
+                      <td><span class="badge ${t.status.replace(/\s+/g, '')}">${escapeHtml(t.status)}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>`
+          }
+        </div>
+      `;
+    }).join('') || '<div class="card"><p class="muted">No sub-tasks match this status filter.</p></div>';
+  }
+
   async function createProject() {
     const title = document.getElementById('projTitle').value.trim();
     const ownerId = document.getElementById('projOwner').value;
@@ -365,7 +554,6 @@
     if (error) return alert('Error creating project: ' + error.message);
     document.getElementById('projTitle').value = '';
     showTab('tabProjects');
-    await loadProjects();
   }
 
   async function addTask(projectId) {
