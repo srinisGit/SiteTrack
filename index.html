@@ -132,19 +132,19 @@
 
   <!-- MAIN APP -->
   <main id="appMain" class="hidden">
-    <!-- PROJECTS LIST (Manage & Update) -->
+    <!-- MY PROJECTS & ASSIGNED TASKS -->
     <section id="tabProjects">
       <div class="row" style="margin-bottom:10px;">
-        <h2 style="font-size:1.05rem;">Manage Projects</h2>
+        <h2 style="font-size:1.05rem;">My Assigned Work</h2>
         <button class="secondary" onclick="showTab('tabNewProject')">+ New Project</button>
       </div>
       <div id="projectsList"></div>
     </section>
 
-    <!-- ALL PROJECTS OVERVIEW (NEW TAB) -->
+    <!-- ALL PROJECTS OVERVIEW (ADMIN ONLY) -->
     <section id="tabOverview" class="hidden">
       <div class="row" style="margin-bottom:8px;">
-        <h2 style="font-size:1.05rem;">All Projects Overview</h2>
+        <h2 style="font-size:1.05rem;">All Projects Overview <span class="admin-pill">ADMIN</span></h2>
         <button class="secondary" onclick="loadOverview()">Refresh</button>
       </div>
       <div class="filter-bar">
@@ -195,7 +195,7 @@
 
   <nav id="bottomNav" class="nav hidden">
     <button id="navProjects" class="active" onclick="showTab('tabProjects')">Projects</button>
-    <button id="navOverview" onclick="showTab('tabOverview')">Overview</button>
+    <button id="navOverview" class="hidden" onclick="showTab('tabOverview')">Overview</button>
     <button id="navNew" onclick="showTab('tabNewProject')">+ Project</button>
     <button id="navTeam" onclick="showTab('tabTeam')">Team</button>
   </nav>
@@ -288,13 +288,20 @@
     document.getElementById('userBadge').textContent =
       `${currentUser.name} • ${currentUser.department || 'General'}`;
 
-    document.getElementById('adminAddCard').classList.toggle('hidden', !isAdminUser());
+    const admin = isAdminUser();
+    document.getElementById('adminAddCard').classList.toggle('hidden', !admin);
+    document.getElementById('navOverview').classList.toggle('hidden', !admin);
 
     await loadColleagues();
-    await loadProjects();
+    showTab('tabProjects');
   }
 
   function showTab(tabId) {
+    // Guard Overview tab for Admin only
+    if (tabId === 'tabOverview' && !isAdminUser()) {
+      tabId = 'tabProjects';
+    }
+
     ['tabProjects', 'tabOverview', 'tabNewProject', 'tabTeam'].forEach(id => {
       document.getElementById(id).classList.toggle('hidden', id !== tabId);
     });
@@ -322,7 +329,7 @@
     colleagues = data || [];
     const ownerSelect = document.getElementById('projOwner');
     ownerSelect.innerHTML = colleagues.map(c =>
-      `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.department || 'General')})</option>`
+      `<option value="${c.id}" ${c.id === currentUser.id ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.department || 'General')})</option>`
     ).join('');
 
     const teamList = document.getElementById('teamList');
@@ -389,10 +396,10 @@
     await loadColleagues();
   }
 
-  // 5. Load projects and sub-tasks (Manage view)
+  // 5. Projects tab: ONLY the logged-in user's own assigned work
   async function loadProjects() {
     const container = document.getElementById('projectsList');
-    container.innerHTML = '<p class="muted">Loading projects...</p>';
+    container.innerHTML = '<p class="muted">Loading your tasks...</p>';
 
     const { data: projects, error: pErr } = await sb
       .from('projects')
@@ -411,15 +418,29 @@
 
     const nameMap = Object.fromEntries(colleagues.map(c => [c.id, c.name]));
 
-    if (!projects || projects.length === 0) {
-      container.innerHTML = '<div class="card"><p class="muted">No projects yet. Tap "+ New Project" to add one.</p></div>';
+    // Filter projects strictly to ones where current user is Lead OR has an assigned sub-task
+    const myProjects = (projects || []).filter(p => {
+      const isLead = p.primary_owner_id === currentUser.id;
+      const hasMyTask = (tasks || []).some(t => t.project_id === p.id && t.assigned_to_id === currentUser.id);
+      return isLead || hasMyTask;
+    });
+
+    if (myProjects.length === 0) {
+      container.innerHTML = '<div class="card"><p class="muted">No projects or sub-tasks assigned to you right now.</p></div>';
       return;
     }
 
-    container.innerHTML = projects.map(p => {
-      const pTasks = (tasks || []).filter(t => t.project_id === p.id);
-      const doneCount = pTasks.filter(t => t.status === 'Completed').length;
-      const pct = pTasks.length ? Math.round((doneCount / pTasks.length) * 100) : 0;
+    container.innerHTML = myProjects.map(p => {
+      const isLead = p.primary_owner_id === currentUser.id;
+      const allProjectTasks = (tasks || []).filter(t => t.project_id === p.id);
+
+      // Lead sees all sub-tasks in their project; others see ONLY sub-tasks assigned to them
+      const visibleTasks = isLead
+        ? allProjectTasks
+        : allProjectTasks.filter(t => t.assigned_to_id === currentUser.id);
+
+      const doneCount = visibleTasks.filter(t => t.status === 'Completed').length;
+      const pct = visibleTasks.length ? Math.round((doneCount / visibleTasks.length) * 100) : 0;
 
       const optionsHtml = colleagues.map(c =>
         `<option value="${c.id}">${escapeHtml(c.name)}</option>`
@@ -429,14 +450,16 @@
         <div class="card">
           <div class="row">
             <strong>${escapeHtml(p.title)}</strong>
-            <button class="danger" onclick="deleteProject('${p.id}')">Delete</button>
+            ${isLead || isAdminUser()
+              ? `<button class="danger" onclick="deleteProject('${p.id}')">Delete</button>`
+              : ''}
           </div>
           <div class="muted" style="margin-top:3px;">
-            Lead: ${escapeHtml(nameMap[p.primary_owner_id] || 'Unassigned')} • ${doneCount}/${pTasks.length} done (${pct}%)
+            Lead: ${escapeHtml(nameMap[p.primary_owner_id] || 'Unassigned')} • ${doneCount}/${visibleTasks.length} done (${pct}%)
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
 
-          ${pTasks.map(t => `
+          ${visibleTasks.map(t => `
             <div class="task-item">
               <div class="row">
                 <span style="font-size:0.9rem; font-weight:600;">${escapeHtml(t.title)}</span>
@@ -451,19 +474,21 @@
             </div>
           `).join('')}
 
-          <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-            <input id="newTaskTitle_${p.id}" placeholder="Add sub-task (e.g. Vendor identification)" style="margin-bottom:6px;" />
-            <div class="row">
-              <select id="newTaskOwner_${p.id}" style="flex:1;">${optionsHtml}</select>
-              <button class="secondary" onclick="addTask('${p.id}')">+ Add</button>
+          ${isLead ? `
+            <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+              <input id="newTaskTitle_${p.id}" placeholder="Add sub-task (e.g. Vendor identification)" style="margin-bottom:6px;" />
+              <div class="row">
+                <select id="newTaskOwner_${p.id}" style="flex:1;">${optionsHtml}</select>
+                <button class="secondary" onclick="addTask('${p.id}')">+ Add</button>
+              </div>
             </div>
-          </div>
+          ` : ''}
         </div>
       `;
     }).join('');
   }
 
-  // 6. All Projects Overview tab
+  // 6. All Projects Overview tab (Admin ONLY)
   function setOverviewFilter(status, btn) {
     overviewFilter = status;
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -472,6 +497,8 @@
   }
 
   async function loadOverview() {
+    if (!isAdminUser()) return;
+
     const container = document.getElementById('overviewList');
     container.innerHTML = '<p class="muted">Loading overview...</p>';
 
